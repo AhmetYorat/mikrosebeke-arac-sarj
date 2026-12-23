@@ -12,6 +12,7 @@ import streamlit as st
 import charts
 import notlar
 import sema
+import siber_sekme
 from microgrid.config import load_config
 from microgrid.grid import PandapowerGrid
 from microgrid.sim.loop import SimResult, time_index
@@ -134,8 +135,8 @@ def canli_sema():
 canli_sema()
 
 # ---- Sekmeler ----
-tab_flow, tab_station, tab_grid, tab_cmp, tab_dyn, tab_data = st.tabs(
-    ["Güç akışları", "Şarj istasyonu", "Şebeke", "Senaryo karşılaştırması", "Dinamik (Simulink)", "Veri"])
+tab_flow, tab_station, tab_grid, tab_cmp, tab_cyber, tab_dyn, tab_data = st.tabs(
+    ["Güç akışları", "Şarj istasyonu", "Şebeke", "Senaryo karşılaştırması", "Siber güvenlik", "Dinamik (Simulink)", "Veri"])
 
 with tab_flow:
     st.plotly_chart(charts.power_flows(steps, cfg), width="stretch")
@@ -206,6 +207,9 @@ with tab_cmp:
                                  for k_, title, _ in SHOWN if k_ in table.index}, index=table.columns).T
             st.dataframe(view, width="stretch", height=36 * (len(view) + 1) + 4)
         st.download_button("KPI tablosunu indir (CSV)", table.to_csv().encode("utf-8"), file_name=f"kpi_{day}.csv")
+
+with tab_cyber:
+    siber_sekme.render(cfg_json, with_grid, show_notes)
 
 with tab_dyn:
     band = tuple(cfg["simulink"]["freq_band_pu"])
