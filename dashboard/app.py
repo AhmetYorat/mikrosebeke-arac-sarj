@@ -44,7 +44,10 @@ with st.sidebar:
     # ?senaryo=S6 ile doğrudan bir senaryoya açılır (demo bağlantıları için)
     wanted = st.query_params.get("senaryo", "S2")
     default = next((i for i, n in enumerate(names) if n.split()[0].lower() == wanted.lower()), names.index("S2 Kontrolsüz şarj"))
-    scenario_name = st.selectbox("Senaryo", names, index=default, label_visibility="collapsed")
+    if "senaryo_sec" not in st.session_state:
+        st.session_state["senaryo_sec"] = names[default]
+    # Üstteki S1–S6 merdiveninden de seçilebilir; ikisi aynı anahtarı (senaryo_sec) kullanır.
+    scenario_name = st.selectbox("Senaryo", names, key="senaryo_sec", label_visibility="collapsed")
     scenario = SCENARIOS[scenario_name]
     day = st.radio("Temsili gün", list(TEMSILI_GUNLER), format_func=lambda d: sema.GUN_ADI.get(d, d.capitalize()), horizontal=True,
                    help="Hafta içi ortalama gün; öğlen başlar, ertesi gün öğlen biter.")
@@ -73,6 +76,17 @@ BASELINE = "S2 Kontrolsüz şarj"   # akıllı senaryolar buna göre kıyaslanı
 # ---- Başlık ----
 code = scenario_name.split()[0]
 st.html(sema.masthead(scenario_name, sema.SENARYO.get(code, {}).get("kisa", scenario.description), day, source != SAHTE))
+# ---- Senaryo merdiveni: tıklanınca senaryo değişir (soldaki menüyle aynı seçim) ----
+def _sec(ad: str) -> None:
+    st.session_state["senaryo_sec"] = ad
+
+
+st.html(sema.ladder_css(code))
+for col, ad in zip(st.columns(len(names), gap="small"), names):
+    c = ad.split()[0]
+    col.button(f"**{c}** {sema.SENARYO.get(c, {}).get('ekler', ad)}", key=f"lad_{c}", on_click=_sec, args=(ad,),
+               help=ad, width="stretch")
+
 with st.expander("📘 Bu senaryo nasıl çalışıyor?", expanded=show_notes):
     st.html(sema.scenario_explainer(code))
 if source == SAHTE:
