@@ -421,19 +421,30 @@ SENARYO = {
 }
 
 
+def ladder_css(active: str) -> str:
+    """Senaryo merdiveni düğmeleri (app.py'de st.button, anahtar: lad_<kod>) için renkler; seçili olan vurgulanır."""
+    rules = []
+    for c in SENARYO:
+        col = SCENARIO_COLORS.get(c, ACCENT)
+        sel = f".st-key-lad_{c} button"
+        rules.append(f"{sel} {{ width:100%; justify-content:flex-start; border:1px solid {LINE}; border-radius:3px; "
+                     f"background:transparent; color:{SOFT}; font-family:{MONO}; min-height:38px; padding:4px 10px; }}")
+        rules.append(f"{sel} p {{ font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }}")
+        rules.append(f"{sel} strong {{ color:{col}; }}")
+        rules.append(f"{sel}:hover {{ border-color:{col}; color:#fff; }}")
+        if c == active:
+            rules.append(f"{sel} {{ border-color:{col}; color:#fff; background:color-mix(in srgb, {col} 22%, transparent); "
+                         f"box-shadow:0 0 14px -4px {col}; }}")
+    return "<style>" + "\n".join(rules) + "</style>"
+
+
 def scenario_explainer(code: str) -> str:
-    """Senaryo merdiveni (S1→S6, her basamak ne ekliyor) + nasıl çalışıyor / ekranda neye bak / ne öğreniyoruz."""
+    """Nasıl çalışıyor / ekranda neye bak / ne öğreniyoruz. Senaryo merdiveni app.py'de tıklanabilir düğmeler olarak çizilir."""
     info = SENARYO.get(code)
     if info is None:
         return ""
-    steps = ""
-    for c, d in SENARYO.items():
-        on = c == code
-        col = SCENARIO_COLORS.get(c, ACCENT)
-        steps += (f'<div class="mk-step{" on" if on else ""}" style="--c:{col}"><b>{c}</b><span>{d["ekler"]}</span></div>')
     li = lambda xs: "".join(f"<li>{html.escape(x)}</li>" for x in xs)
     return f"""<div class="mk-explain">
-<div class="mk-ladder">{steps}</div>
 <div class="mk-cols">
 <div><h5>Nasıl çalışıyor?</h5><ol>{li(info["nasil"])}</ol></div>
 <div><h5>Ekranda neye bakmalı?</h5><ul>{li(info["bak"])}</ul></div>
