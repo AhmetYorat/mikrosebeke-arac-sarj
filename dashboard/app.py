@@ -13,6 +13,7 @@ import charts
 import notlar
 import sema
 import siber_sekme
+import simulink_ekran
 from microgrid.config import load_config
 from microgrid.grid import PandapowerGrid
 from microgrid.sim.loop import SimResult, time_index
@@ -215,23 +216,31 @@ with tab_dyn:
     band = tuple(cfg["simulink"]["freq_band_pu"])
     runs = list_outputs(outputs_dir(cfg))
 
+    simulink_ekran.render(show_notes)
+
     st.subheader("Simülasyon → Simulink: günün kritik anı")
     st.caption("Seçili senaryoda şebekeyi en çok zorlayan an. EM ekibi D2 (toplu araç bağlanması) gibi "
                "dinamik senaryoları bu değerlerle başlatır; böylece iki katman aynı anı anlatır.")
     cm = critical_moment(steps, cfg)
     st.dataframe(pd.DataFrame([cm]).round(3), hide_index=True, width="stretch")
 
-    st.subheader("Dinamik senaryolar (EM-1, EM-2)")
-    st.dataframe(status_table(runs), hide_index=True, width="stretch")
+    ok = [r for r in runs if r.error is None]
+    if not ok and simulink_ekran.var_mi():
+        with st.expander("Dinamik senaryo verileri (D1–D4 CSV)"):
+            st.dataframe(status_table(runs), hide_index=True, width="stretch")
+            st.caption("EM ekibi Scope verilerini CSV olarak yüklediğinde sekme bunları otomatik çizer. "
+                       "Biçim: docs/arayuz-sozlesmesi.md, bölüm 5.")
+    else:
+        st.subheader("Dinamik senaryolar (EM-1, EM-2)")
+        st.dataframe(status_table(runs), hide_index=True, width="stretch")
     for r in runs:
         if r.error:
             st.error(r.error, icon="🚫")
 
-    ok = [r for r in runs if r.error is None]
-    if not ok:
+    if not ok and not simulink_ekran.var_mi():
         st.info(f"`{cfg['simulink']['outputs_dir']}/` altında henüz CSV yok. Biçim: docs/arayuz-sozlesmesi.md, bölüm 5. "
                 "Dosya adı örneği: `D1_yuk_basamagi.csv`. GitHub'a web arayüzünden yükleme adımları: docs/calisma-duzeni.md.")
-    else:
+    elif ok:
         i = st.selectbox("Dosya", range(len(ok)), format_func=lambda j: f"{ok[j].code} · {ok[j].title}")
         choice = ok[i]
         sm = summarize(choice.data, band)
