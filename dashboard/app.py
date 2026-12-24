@@ -4,7 +4,6 @@ Senaryo ve temsili gün seçilir, döngü çalışır, sonuçlar sekmelerde gös
 Veri dosyaları yoksa (python -m microgrid.data çalıştırılmadıysa) sahte girdilerle çalışır ve bunu üstte yazar.
 """
 import json
-import time
 
 import pandas as pd
 import streamlit as st
@@ -93,7 +92,7 @@ st.html(sema.kpi_cards(k, ref, len(sessions), n_reached, cfg["grid"]["site_impor
 LABELS_T = [t.strftime("%H:%M") for t in steps.index]
 
 
-@st.fragment
+@st.fragment(run_every=0.6 if st.session_state.get("play") else None)
 def canli_sema():
     """Saat kaydırıcısı + oynat: yalnızca bu bölüm yeniden çizilir, sayfanın geri kalanı beklemez."""
     owner = (scenario_name, day)
@@ -103,6 +102,10 @@ def canli_sema():
     head, play_col = st.columns([5, 1.2], vertical_alignment="bottom")
     with play_col:
         playing = st.toggle("▶ Oynat", key="play", help="Günü 15’er dakika ilerleterek oynatır.")
+    if playing != st.session_state.get("_play_prev", False):
+        # Oynat açılıp kapanınca bölümün otomatik yenilenme aralığı değişmeli; bu yalnızca tam yeniden çalıştırmada olur.
+        st.session_state["_play_prev"] = playing
+        st.rerun()
     if playing:
         i = LABELS_T.index(st.session_state["t_lbl"])
         st.session_state["t_lbl"] = LABELS_T[(i + 1) % len(LABELS_T)]
@@ -128,9 +131,6 @@ def canli_sema():
         else:
             n_wait = 0
         st.html(notlar.box(notlar.moment(row, len(at_t), n_wait, cfg), f"Bu anda ({label})"))
-    if playing:
-        time.sleep(0.6)
-        st.rerun(scope="fragment")
 
 
 canli_sema()
